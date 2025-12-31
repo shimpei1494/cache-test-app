@@ -51,10 +51,11 @@ npm run dev
 3. **テストパターンを選択してTodoを追加**
 4. **ネットワークリクエストとデータ更新を確認**
 
-### 8つの検証パターン
+### 9つの検証パターン
 
 | パターン | 説明 |
 |---------|------|
+| 0. キャッシュ無効化なし | 何もしない（比較用） |
 | 1. updateTag()のみ | Data Cacheのみ無効化 |
 | 2. revalidatePath()のみ | 全キャッシュ無効化（推奨） |
 | 3. updateTag() + revalidatePath() | 両方使用（冗長だが安全） |
@@ -66,8 +67,19 @@ npm run dev
 
 ### 別ページからの遷移検証
 
-「別ページでTodoを追加」ボタンをクリックすると、`/add`ページに移動します。
-そこでTodoを追加後、ホームに戻った際のRouter Cacheの挙動を検証できます。
+**ホームページから**「別ページでTodoを追加」ボタンをクリックすると、`/add`ページに移動します。
+
+`/add`ページでは：
+- 同じAddTodoFormコンポーネントを使用
+- 各パターンでTodoを追加後、ホームに戻った際のRouter Cacheの挙動を検証可能
+- `redirect()`パターンは自動的にホームに遷移
+- 他のパターンは`router.push()`や`window.location.href`でホームに遷移
+- ページ上部のLinkコンポーネントで戻ると、Router Cacheの影響を確認可能
+
+**検証ポイント**:
+- ホームに戻った時に、新しく追加したTodoがすぐに表示されるか
+- ネットワークタブで再フェッチが発生しているか
+- パターンごとのキャッシュ無効化の挙動の違い
 
 ## スクリプト
 
@@ -102,25 +114,52 @@ npm run db:studio    # Drizzle Studio（GUIツール）
 ```
 src/
 ├── app/
-│   ├── layout.tsx
-│   ├── page.tsx           # ホーム（Todo一覧）
-│   ├── globals.css
+│   ├── layout.tsx         # アプリケーションのルートレイアウト
+│   ├── page.tsx           # ホームページ（Todo一覧表示）
+│   ├── globals.css        # グローバルスタイル
 │   ├── add/
-│   │   └── page.tsx       # Todo追加ページ
+│   │   └── page.tsx       # Todo追加専用ページ（別ページ遷移検証用）
 │   └── actions/
-│       └── todos.ts       # Server Actions
+│       └── todos.ts       # Server Actions（9パターンの実装）
 ├── components/
-│   ├── todo-list.tsx      # Server Component（キャッシュ対象）
-│   └── add-todo-form.tsx  # Client Component
+│   ├── todo-list.tsx      # Todo一覧表示（Server Component、キャッシュ対象）
+│   └── add-todo-form.tsx  # Todo追加フォーム（Client Component）
 ├── db/
-│   ├── schema.ts          # Drizzleスキーマ
-│   └── index.ts           # DB接続
+│   ├── schema.ts          # Drizzleスキーマ定義
+│   └── index.ts           # libsqlクライアント初期化
 └── lib/
-    └── db.ts              # リポジトリ
+    └── db.ts              # Todoリポジトリ（CRUD操作）
 ```
 
-## 期待される結果
+### 主要コンポーネントの説明
 
+### ホームページでの追加（同一ページ）
+
+| パターン | ネットワークリクエスト | データ更新 | 備考 |
+|---------|---------------------|-----------|------|
+| 0. キャッシュ無効化なし | なし | ❌ | 比較用ベースライン |
+| 1. updateTag-only | なし | ❌ | Data Cacheのみ無効化、Router Cache残る |
+| 2. revalidatePath-only | あり | ✅ | 推奨パターン |
+| 3. updateTag-revalidatePath | あり | ✅ | 冗長だが安全 |
+| 4. redirect-in-action | あり | ✅ | 公式推奨（同じページに遷移） |
+| 5. refresh-in-action | なし | ✅ | 現在ページのリフレッシュ |
+| 6. router-push | なし | ❌ | Router Cacheが残る |
+| 7. router-refresh-push | なし | ❌ | タイミング問題あり |
+| 8. window-location | あり | ✅ | 完全リロード |
+
+### 別ページ（/add）からの追加
+
+| パターン | ネットワークリクエスト | データ更新 | 備考 |
+|---------|---------------------|-----------|------|
+| 0. キャッシュ無効化なし | なし | ❌ | Router Cacheが使われる |
+| 1. updateTag-only | なし | ❌ | Router Cacheが残る |
+| 2. revalidatePath-only | あり | ✅ | Router Cacheも無効化 |
+| 3. updateTag-revalidatePath | あり | ✅ | 確実に更新 |
+| 4. redirect-in-action | あり | ✅ | ホームに自動遷移 |
+| 5. refresh-in-action + push | あり | ✅ | refresh後に手動遷移 |
+| 6. router-push | なし | ❌ | Router Cacheが使われる |
+| 7. router-refresh-push | 不定 | 🔶 | タイミング依存 |
+| 8. window-location | あり | ✅ | 完全リロードで確実
 | パターン | ネットワークリクエスト | データ更新 |
 |---------|---------------------|-----------|
 | updateTag-only | なし | ❌ |
