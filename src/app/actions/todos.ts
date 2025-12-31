@@ -2,7 +2,7 @@
 
 import { cacheTag, refresh, revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
-import { db } from "@/lib/db";
+import { todoRepository } from "@/lib/db";
 
 export type AddPattern =
   | "updateTag-only"
@@ -29,7 +29,7 @@ export async function getTodos() {
 
   console.log("[Server] getTodos called at:", new Date().toISOString());
 
-  const todos = await db.getTodos();
+  const todos = await todoRepository.getTodos();
   const now = new Date().toISOString();
   return {
     todos,
@@ -43,7 +43,7 @@ export async function getTodos() {
  */
 export async function addTodoUpdateTagOnly(title: string): Promise<TodoResult> {
   try {
-    await db.addTodo(title);
+    await todoRepository.addTodo(title);
     console.log("[Pattern] updateTag-only");
 
     updateTag("todos");
@@ -59,7 +59,7 @@ export async function addTodoUpdateTagOnly(title: string): Promise<TodoResult> {
  */
 export async function addTodoRevalidatePathOnly(title: string): Promise<TodoResult> {
   try {
-    await db.addTodo(title);
+    await todoRepository.addTodo(title);
     console.log("[Pattern] revalidatePath-only");
 
     revalidatePath("/");
@@ -75,7 +75,7 @@ export async function addTodoRevalidatePathOnly(title: string): Promise<TodoResu
  */
 export async function addTodoUpdateTagAndRevalidatePath(title: string): Promise<TodoResult> {
   try {
-    await db.addTodo(title);
+    await todoRepository.addTodo(title);
     console.log("[Pattern] updateTag-revalidatePath");
 
     updateTag("todos");
@@ -91,7 +91,7 @@ export async function addTodoUpdateTagAndRevalidatePath(title: string): Promise<
  * パターン4: redirect()使用
  */
 export async function addTodoWithRedirect(title: string): Promise<never> {
-  await db.addTodo(title);
+  await todoRepository.addTodo(title);
   console.log("[Pattern] redirect-in-action");
 
   updateTag("todos");
@@ -106,7 +106,7 @@ export async function addTodoWithRedirect(title: string): Promise<never> {
  */
 export async function addTodoWithRefresh(title: string): Promise<TodoResult> {
   try {
-    await db.addTodo(title);
+    await todoRepository.addTodo(title);
     console.log("[Pattern] refresh-in-action");
 
     updateTag("todos");
@@ -123,7 +123,7 @@ export async function addTodoWithRefresh(title: string): Promise<TodoResult> {
  */
 export async function addTodoForRouterPush(title: string): Promise<TodoResult> {
   try {
-    await db.addTodo(title);
+    await todoRepository.addTodo(title);
     console.log("[Pattern] router-push (client will handle navigation)");
 
     updateTag("todos");
@@ -140,7 +140,7 @@ export async function addTodoForRouterPush(title: string): Promise<TodoResult> {
  */
 export async function deleteTodo(id: string): Promise<TodoResult> {
   try {
-    await db.deleteTodo(id);
+    await todoRepository.deleteTodo(id);
 
     updateTag("todos");
     revalidatePath("/");

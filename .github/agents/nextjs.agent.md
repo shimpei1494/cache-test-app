@@ -1,6 +1,6 @@
 ---
 description: 'Next.js devtool mcpを活用して、Next.jsのベストプラクティスを考慮した設計や実装を行います。'
-tools: ['execute', 'read', 'edit', 'search', 'web', 'next-devtools/*', 'azure-mcp/search', 'todo']
+tools: ['execute', 'read', 'edit', 'search', 'web', 'next-devtools/*', 'todo']
 ---
 
 # Next.js Developer Agent

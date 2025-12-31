@@ -38,4 +38,8 @@ yarn-error.log*
 
 # typescript
 *.tsbuildinfo
+
+# SQLite database
+*.db
+*.db-journal
 next-env.d.ts

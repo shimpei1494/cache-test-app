@@ -1,43 +1,36 @@
-export type Todo = {
-  id: string;
-  title: string;
-  completed: boolean;
-  createdAt: Date;
-};
+import { desc, eq } from "drizzle-orm";
+import { db } from "@/db";
+import type { NewTodo, Todo } from "@/db/schema";
+import { todosTable } from "@/db/schema";
 
-// グローバル変数でデータを保持（開発環境用）
-let todos: Todo[] = [
-  {
-    id: "1",
-    title: "初期Todo",
-    completed: false,
-    createdAt: new Date(),
-  },
-];
+// Re-export types
+export type { Todo, NewTodo };
 
-export const db = {
+export const todoRepository = {
   async getTodos(): Promise<Todo[]> {
-    // 非同期をシミュレート
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    return [...todos];
+    const todos = await db.select().from(todosTable).orderBy(desc(todosTable.createdAt));
+    return todos;
   },
 
   async addTodo(title: string): Promise<Todo> {
-    const newTodo: Todo = {
+    const newTodo: NewTodo = {
       id: Date.now().toString(),
       title,
       completed: false,
       createdAt: new Date(),
     };
-    todos.unshift(newTodo);
-    return newTodo;
+    await db.insert(todosTable).values(newTodo);
+    return newTodo as Todo;
   },
 
   async deleteTodo(id: string): Promise<void> {
-    todos = todos.filter((t) => t.id !== id);
+    await db.delete(todosTable).where(eq(todosTable.id, id));
   },
 
   async toggleTodo(id: string): Promise<void> {
-    todos = todos.map((t) => (t.id === id ? { ...t, completed: !t.completed } : t));
+    const todo = await db.select().from(todosTable).where(eq(todosTable.id, id)).get();
+    if (todo) {
+      await db.update(todosTable).set({ completed: !todo.completed }).where(eq(todosTable.id, id));
+    }
   },
 };
