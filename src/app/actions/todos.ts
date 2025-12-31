@@ -1,6 +1,6 @@
 "use server";
 
-import { cacheTag, refresh, revalidatePath, updateTag } from "next/cache";
+import { cacheLife, cacheTag, refresh, revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { todoRepository } from "@/lib/db";
 
@@ -25,6 +25,7 @@ export type TodoResult = {
  */
 export async function getTodos() {
   "use cache";
+  cacheLife("weeks");
   cacheTag("todos");
 
   console.log("[Server] getTodos called at:", new Date().toISOString());
