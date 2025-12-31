@@ -55,7 +55,14 @@ const patterns: { value: AddPattern; label: string; description: string }[] = [
   },
 ];
 
-export function AddTodoForm() {
+type AddTodoFormProps = {
+  /** ホームページと同じ画面かどうか。falseの場合は別ページからの遷移 */
+  redirectTo?: string;
+};
+
+export function AddTodoForm({ redirectTo }: AddTodoFormProps) {
+  const isSamePage = !redirectTo;
+  const targetPath = redirectTo || "/";
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [pattern, setPattern] = useState<AddPattern>("revalidatePath-only");
@@ -76,17 +83,17 @@ export function AddTodoForm() {
       switch (pattern) {
         case "updateTag-only":
           await addTodoUpdateTagOnly(title);
-          router.push("/");
+          router.push(targetPath);
           break;
 
         case "revalidatePath-only":
           await addTodoRevalidatePathOnly(title);
-          router.push("/");
+          router.push(targetPath);
           break;
 
         case "updateTag-revalidatePath":
           await addTodoUpdateTagAndRevalidatePath(title);
-          router.push("/");
+          router.push(targetPath);
           break;
 
         case "redirect-in-action":
@@ -96,23 +103,26 @@ export function AddTodoForm() {
 
         case "refresh-in-action":
           await addTodoWithRefresh(title);
-          // ページ遷移なし（現在ページをリフレッシュ）
+          // 同じページの場合はリフレッシュのみ、別ページの場合は遷移も
+          if (!isSamePage) {
+            router.push(targetPath);
+          }
           break;
 
         case "router-push":
           await addTodoForRouterPush(title);
-          router.push("/");
+          router.push(targetPath);
           break;
 
         case "router-refresh-push":
           await addTodoForRouterPush(title);
           router.refresh();
-          router.push("/");
+          router.push(targetPath);
           break;
 
         case "window-location":
           await addTodoForRouterPush(title);
-          window.location.href = "/";
+          window.location.href = targetPath;
           break;
       }
 
