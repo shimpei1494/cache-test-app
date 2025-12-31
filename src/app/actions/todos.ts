@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { todoRepository } from "@/lib/db";
 
 export type AddPattern =
+  | "no-revalidation"
   | "updateTag-only"
   | "revalidatePath-only"
   | "updateTag-revalidatePath"
@@ -40,7 +41,23 @@ export async function getTodos() {
 }
 
 /**
- * パターン1: updateTag()のみ
+ * パターン1: キャッシュ無効化なし
+ */
+export async function addTodoNoRevalidation(title: string): Promise<TodoResult> {
+  try {
+    await todoRepository.addTodo(title);
+    console.log("[Pattern] no-revalidation");
+
+    // 何もしない
+
+    return { success: true, pattern: "no-revalidation" };
+  } catch (_error) {
+    return { success: false, error: "Failed to add todo" };
+  }
+}
+
+/**
+ * パターン2: updateTag()のみ
  */
 export async function addTodoUpdateTagOnly(title: string): Promise<TodoResult> {
   try {
@@ -56,7 +73,7 @@ export async function addTodoUpdateTagOnly(title: string): Promise<TodoResult> {
 }
 
 /**
- * パターン2: revalidatePath()のみ
+ * パターン3: revalidatePath()のみ
  */
 export async function addTodoRevalidatePathOnly(title: string): Promise<TodoResult> {
   try {
@@ -72,7 +89,7 @@ export async function addTodoRevalidatePathOnly(title: string): Promise<TodoResu
 }
 
 /**
- * パターン3: updateTag() + revalidatePath()
+ * パターン4: updateTag() + revalidatePath()
  */
 export async function addTodoUpdateTagAndRevalidatePath(title: string): Promise<TodoResult> {
   try {
@@ -89,7 +106,7 @@ export async function addTodoUpdateTagAndRevalidatePath(title: string): Promise<
 }
 
 /**
- * パターン4: redirect()使用
+ * パターン5: redirect()使用
  */
 export async function addTodoWithRedirect(title: string): Promise<never> {
   await todoRepository.addTodo(title);
@@ -103,7 +120,7 @@ export async function addTodoWithRedirect(title: string): Promise<never> {
 }
 
 /**
- * パターン5: refresh()使用
+ * パターン6: refresh()使用
  */
 export async function addTodoWithRefresh(title: string): Promise<TodoResult> {
   try {

@@ -5,6 +5,7 @@ import { useState } from "react";
 import {
   type AddPattern,
   addTodoForRouterPush,
+  addTodoNoRevalidation,
   addTodoRevalidatePathOnly,
   addTodoUpdateTagAndRevalidatePath,
   addTodoUpdateTagOnly,
@@ -13,6 +14,11 @@ import {
 } from "@/app/actions/todos";
 
 const patterns: { value: AddPattern; label: string; description: string }[] = [
+  {
+    value: "no-revalidation",
+    label: "0. キャッシュ無効化なし",
+    description: "何もしない。キャッシュが残る。",
+  },
   {
     value: "updateTag-only",
     label: "1. updateTag()のみ",
@@ -81,6 +87,12 @@ export function AddTodoForm({ redirectTo }: AddTodoFormProps) {
       const startTime = Date.now();
 
       switch (pattern) {
+        case "no-revalidation": {
+          const result = await addTodoNoRevalidation(title);
+          if (!result.success) throw new Error(result.error);
+          // Server Actionで何もしていないので、リフレッシュなし
+          break;
+        }
         case "updateTag-only":
           await addTodoUpdateTagOnly(title);
           router.push(targetPath);
